@@ -51,7 +51,7 @@
   // Puts the current problem on the stage, as blocks or as digits.
   function showProblem() {
     $('stage').innerHTML = PICTURES
-      ? Draw.question(game.mode, current(), game.level, ...stageSize())
+      ? Draw.question(game.mode, current(), game.level, ...stageSize(), game.numbers)
       : `<p class="digits">${digits(current())}</p>`;
   }
 
@@ -61,7 +61,9 @@
     clearTimers();
     const level = picked('level');
     const speed = picked('speed');
-    game = { session, version: VERSION, mode, level, speed, rounds: [], ...Logic.makeGame(mode, level) };
+    // The numbers version always shows digits, so it has no such setting.
+    const numbers = PICTURES ? picked('numbers') === 'on' : true;
+    game = { session, version: VERSION, mode, level, speed, numbers, rounds: [], ...Logic.makeGame(mode, level) };
     $('modeName').textContent = WORD[mode];
     showScreen('play');
     ready();
@@ -120,7 +122,7 @@
     const p = current();
     const limit = Logic.SPEEDS[game.speed].answer;
     game.rounds.push({
-      a: p.a, b: p.b, answer: p.answer,
+      a: p.a, b: p.b, answer: p.answer, bin: p.bin,
       guess: typed === '' ? null : Number(typed),
       ms: Math.min(limit, Math.round(performance.now() - startedAt)),
       timedOut, at: new Date().toISOString(),
@@ -138,7 +140,7 @@
     const r = game.rounds[game.rounds.length - 1];
     // The numbers version gives the same facts in digits and words, with no blocks.
     const picture = PICTURES
-      ? Draw.answer(game.mode, r, r.guess, game.level, ...stageSize())
+      ? Draw.answer(game.mode, r, r.guess, game.level, ...stageSize(), game.numbers)
       : { html: `<p class="digits">${digits(r)} = ${r.answer}</p>`, hidden: 0 };
     $('stage').innerHTML = picture.html;
     const c = Logic.compare(r.answer, r.guess === null ? r.answer : r.guess);
@@ -162,6 +164,7 @@
   function next() {
     if (phase !== 'feedback') return;
     if (game.rounds.length === Logic.ROUNDS) {
+      game.test = Logic.trendTest(game.rounds);
       games.push(game);
       showResults();
     } else ready();
@@ -183,6 +186,29 @@
 
   const pct = (v) => (v === null ? 'no answers' : `${Math.round(v)}%`);
 
+  const pText = (p) => (p < 0.001 ? 'p < 0.001' : `p = ${p.toFixed(3)}`);
+
+  // Explains a trend test in plain words. 0.05 is the usual cutoff.
+  function explainTest(t) {
+    if (!t) return 'There were too few answers, or too little difference between them, to run the test.';
+    const numbers = `(r = ${t.r.toFixed(2)}, ${pText(t.p)}, ${t.n} answers)`;
+    if (t.p >= 0.05) return `No statistically significant change ${numbers}. Any change you see could be chance, or there may be too few rounds to tell.`;
+    return t.r < 0
+      ? `Your guesses got significantly closer over time ${numbers}. A trend this strong would be unlikely by chance alone.`
+      : `Your guesses got significantly further off over time ${numbers}. A trend this strong would be unlikely by chance alone.`;
+  }
+
+  // Tests this game, then all games with the same settings once there are two.
+  function drawTests() {
+    $('testOne').textContent = `This game: ${explainTest(game.test)}`;
+    const alike = games.filter((g) => Logic.sameSettings(g, game));
+    $('testAll').hidden = alike.length < 2;
+    if (alike.length > 1) {
+      game.testAll = game.testAll || Logic.trendTest(alike.flatMap((g) => g.rounds));
+      $('testAll').textContent = `Your ${alike.length} games with these settings, together: ${explainTest(game.testAll)}`;
+    }
+  }
+
   function showResults() {
     phase = 'results';
     showScreen('results');
@@ -202,13 +228,14 @@
     $('resultMore').textContent = `Exactly right: ${sum.exact} of ${Logic.ROUNDS}. ${lean}` +
       (sum.unanswered ? ` Unanswered rounds: ${sum.unanswered}.` : '');
     $('chart').innerHTML = Draw.chart(sum, $('chart').clientWidth);
+    drawTests();
     $('again').textContent = `Play ${WORD[game.mode].toLowerCase()} again`;
     $('other').textContent = `Try ${WORD[game.mode === 'add' ? 'multiply' : 'add'].toLowerCase()}`;
     // The comparison table is only useful after two games.
     $('history').hidden = games.length < 2;
     $('rows').innerHTML = games.map((g, i) => {
       const s = Logic.summarize(g.rounds);
-      return `<tr><td>${i + 1}</td><td>${WORD[g.mode]}, ${g.level}</td><td>${pct(s.first)}</td><td>${pct(s.last)}</td></tr>`;
+      return `<tr><td>${i + 1}</td><td>${WORD[g.mode]}, ${g.level}${PICTURES && g.numbers ? ', numbers on' : ''}</td><td>${pct(s.first)}</td><td>${pct(s.last)}</td><td class="p">${g.test ? pText(g.test.p).replace('p = ', '').replace('p ', '') : 'none'}</td></tr>`;
     }).join('');
   }
 

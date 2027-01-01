@@ -84,15 +84,18 @@
   }
   const stickHeight = (u) => Math.max(20, u);
 
-  // Addition question: two separate sticks. No numbers or tick marks are shown.
-  function addQuestion(p, level, W, H) {
+  // Addition question: two separate sticks. With `numbers` on, each stick has its
+  // number beside it. Otherwise no numbers are shown.
+  function addQuestion(p, level, W, H, numbers) {
     const u = addUnit(level, W);
     const h = stickHeight(u);
     const y1 = H / 2 - h - 24;
     const y2 = H / 2 + 24;
+    const beside = (k, y) => (numbers ? text(PAD + k * u + 18, y + h / 2 + 7, `<tspan font-size="22">${k}</tspan>`, 'start') : '');
     const fill = (c, k) => Array.from({ length: k }, () => ({ color: c }));
     return svg(W, H, stick(PAD, y1, u, h, fill('blue', p.a)) + text(PAD + 8, H / 2 + 8, '<tspan font-size="26">+</tspan>') +
-      stick(PAD, y2, u, h, fill('yellow', p.b)), 'Two sticks made of blocks. Guess how many blocks in all.');
+      stick(PAD, y2, u, h, fill('yellow', p.b)) + beside(p.a, y1) + beside(p.b, y2),
+    numbers ? `A stick of ${p.a} blocks and a stick of ${p.b} blocks. Guess how many in all.` : 'Two sticks made of blocks. Guess how many blocks in all.');
   }
 
   /*
@@ -123,7 +126,7 @@
   // Cube size in multiplication, also fixed for a whole level.
   function cubeUnit(level, W, H) {
     const most = Logic.LEVELS.multiply[level][1];
-    return Math.min(40, (W - 70) / (most * 1.5), (H - 50) / most);
+    return Math.min(40, (W - 70) / (most * 1.5), (H - 62) / most);
   }
 
   // Draws sticks standing side by side. kindAt(i) gives the look of cube number i,
@@ -143,17 +146,31 @@
   }
   const stickColor = (col) => (col % 2 ? 'sky' : 'blue'); // alternate so sticks stand out
 
+  /*
+   * Number labels for multiplication: 1, 2, 3... along the bottom (sticks) and up
+   * the left side (cubes in each stick). When cubes are too small for every label,
+   * only multiples of five and the last number are shown.
+   */
+  function axes(p, x, y, u) {
+    const marks = (last) => Array.from({ length: last }, (_, i) => i + 1)
+      .filter((v) => u >= 18 || v === last || (v % 5 === 0 && last - v >= 2));
+    const size = u >= 24 ? 16 : 12; // larger labels when there is room
+    const label = (lx, ly, v, anchor) => `<text class="tick axis" style="font-size:${size}px" x="${n(lx)}" y="${n(ly)}" text-anchor="${anchor}" fill="${INK}">${v}</text>`;
+    return marks(p.a).map((v) => label(x + (v - 0.5) * u, y + p.b * u + size + 4, v, 'middle')).join('') +
+      marks(p.b).map((v) => label(x - 6, y + (p.b - v + 0.5) * u + size / 3, v, 'end')).join('');
+  }
+
   // Multiplication question: `a` sticks, each `b` cubes tall, pushed together.
-  function multiplyQuestion(p, level, W, H) {
+  function multiplyQuestion(p, level, W, H, numbers) {
     const u = cubeUnit(level, W, H);
     const x = (W - p.a * u) / 2;
     const y = (H - p.b * u) / 2 + 4;
-    return svg(W, H, slab(x, y, u, p.b, p.answer, (i, col) => ({ color: stickColor(col) })),
-      'Sticks of cubes pushed together into a block. Guess how many cubes in all.');
+    return svg(W, H, slab(x, y, u, p.b, p.answer, (i, col) => ({ color: stickColor(col) })) + (numbers ? axes(p, x, y, u) : ''),
+      numbers ? `${p.a} sticks of ${p.b} cubes pushed together. Guess how many cubes in all.` : 'Sticks of cubes pushed together into a block. Guess how many cubes in all.');
   }
 
   // Multiplication answer. Extra cubes carry on as more red sticks on the right.
-  function multiplyAnswer(p, guess, level, W, H) {
+  function multiplyAnswer(p, guess, level, W, H, numbers) {
     const c = Logic.compare(p.answer, guess === null ? p.answer : guess);
     const normal = cubeUnit(level, W, H);
     const maxCols = Math.max(p.a, Math.floor((W - 70) / normal) * 2);
@@ -161,11 +178,13 @@
     const cols = Math.ceil(shown / p.b);
     const u = Math.min(normal, (W - 70) / cols);
     const x = (W - cols * u) / 2 + 12;
-    const y = (H - p.b * u) / 2 + 12;
+    const y = (H - p.b * u) / 2 + 8;
     let s = slab(x, y, u, p.b, shown, (i, col) =>
       i >= p.answer ? { color: 'red' } : { color: stickColor(col), missed: i >= c.right });
     s += bracket(x, x + p.a * u, y - u * 0.3 - 7, true, `${p.a} sticks`, W);
-    s += `<path d="M${n(x - 6)} ${n(y)}h-6v${n(p.b * u)}h6" fill="none" stroke="${INK}" stroke-width="1.5"/>` +
+    // The left side shows the numbered axis, or a bracket when numbers are off.
+    if (numbers) s += axes(p, x, y, u);
+    else s += `<path d="M${n(x - 6)} ${n(y)}h-6v${n(p.b * u)}h6" fill="none" stroke="${INK}" stroke-width="1.5"/>` +
       text(x - 18, y + (p.b * u) / 2 + 5, p.b, 'end');
     return { html: svg(W, H, s, describe(p, guess, c)), hidden: p.answer + c.extra - shown };
   }

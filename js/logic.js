@@ -101,6 +101,69 @@
     return kept.length ? kept.reduce((s, v) => s + v, 0) / kept.length : null;
   }
 
+  // Repeatable random numbers (mulberry32), so a saved game always gets the same p value.
+  function seeded(seed) {
+    return () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // Ranks from smallest to largest. Equal values share their average rank.
+  function rank(values) {
+    return values.map((v) => {
+      const below = values.filter((x) => x < v).length;
+      const equal = values.filter((x) => x === v).length;
+      return below + (equal + 1) / 2;
+    });
+  }
+
+  /*
+   * Did accuracy change over time? A two-sided permutation test for a trend.
+   *
+   * 1. Percent off is ranked only against rounds of the same answer size (`bin`).
+   *    Large answers are harder to judge, and this keeps that from affecting the
+   *    result. Ranks also stop one wild guess from deciding it.
+   * 2. `r` is the correlation between round order and those ranks. It runs from
+   *    -1 to 1. Below 0 means misses got smaller, so the player improved.
+   * 3. The results are shuffled 9,999 times within each answer size, as if order
+   *    did not matter. `p` is the share of shuffles with a trend at least as strong.
+   *
+   * `rounds` must be in the order played. Unanswered rounds are left out. Returns
+   * null with fewer than 10 answers, or when every result of a size is the same.
+   * The test treats one player's rounds as interchangeable if nothing is changing.
+   */
+  const MIN_ANSWERS = 10;
+  function trendTest(rounds, shuffles = 9999, rng = seeded(20270101)) {
+    const used = rounds.map((r, t) => ({ t, bin: r.bin, off: percentOff(r.answer, r.guess) }))
+      .filter((r) => r.off !== null);
+    if (used.length < MIN_ANSWERS) return null;
+    const center = (list) => { const m = average(list); return list.map((v) => v - m); };
+    const strata = [...new Set(used.map((r) => r.bin))].map((bin) => {
+      const same = used.filter((r) => r.bin === bin);
+      return { time: center(same.map((r) => r.t)), ranks: center(rank(same.map((r) => r.off))) };
+    });
+    const sumOf = (fn) => strata.reduce((s, g) => s + g.time.reduce((q, _, i) => q + fn(g, i), 0), 0);
+    const size = Math.sqrt(sumOf((g, i) => g.time[i] ** 2) * sumOf((g, i) => g.ranks[i] ** 2));
+    if (!size) return null;
+    const observed = sumOf((g, i) => g.time[i] * g.ranks[i]);
+    let asStrong = 0;
+    for (let k = 0; k < shuffles; k++) {
+      let total = 0;
+      for (const g of strata) {
+        const mixed = shuffle(g.ranks, rng);
+        for (let i = 0; i < mixed.length; i++) total += g.time[i] * mixed[i];
+      }
+      if (Math.abs(total) >= Math.abs(observed) - 1e-9) asStrong++;
+    }
+    return { r: observed / size, p: (asStrong + 1) / (shuffles + 1), n: used.length };
+  }
+
+  // Games can be tested together only if they were played with the same settings.
+  const sameSettings = (x, y) => ['version', 'mode', 'level', 'speed', 'numbers'].every((k) => x[k] === y[k]);
+
   // Everything the results page needs, from the list of finished rounds.
   function summarize(rounds) {
     const off = rounds.map((r) => percentOff(r.answer, r.guess));
@@ -125,12 +188,12 @@
 
   // One spreadsheet row per round, for every game played in this visit.
   function toCSV(games) {
-    const head = ['session_id', 'version', 'game', 'mode', 'level', 'speed', 'round', 'first_number',
+    const head = ['session_id', 'version', 'game', 'mode', 'level', 'speed', 'numbers_shown', 'round', 'size_group', 'first_number',
       'second_number', 'answer', 'guess', 'error', 'percent_off', 'response_ms', 'timed_out', 'finished_at'];
     const lines = [head.join(',')];
     games.forEach((g, i) => g.rounds.forEach((r, j) => {
       const off = percentOff(r.answer, r.guess);
-      lines.push([g.session, g.version, i + 1, g.mode, g.level, g.speed, j + 1, r.a, r.b, r.answer,
+      lines.push([g.session, g.version, i + 1, g.mode, g.level, g.speed, g.numbers ? 1 : 0, j + 1, r.bin + 1, r.a, r.b, r.answer,
         r.guess === null ? '' : r.guess,
         r.guess === null ? '' : r.guess - r.answer, // plus = too high, minus = too low
         off === null ? '' : off.toFixed(1),
@@ -140,7 +203,7 @@
   }
 
   const Logic = { GROUP_SIZE, GROUPS, ROUNDS, LEVELS, SPEEDS, solve, shuffle, makeBins, makeGame,
-    compare, percentOff, average, summarize, toCSV };
+    compare, percentOff, average, seeded, rank, trendTest, sameSettings, summarize, toCSV };
   if (typeof module !== 'undefined' && module.exports) module.exports = Logic; // Node tests
   else root.Logic = Logic; // browser
 })(typeof window === 'undefined' ? globalThis : window);

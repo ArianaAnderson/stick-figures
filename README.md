@@ -15,7 +15,8 @@ Both use the same problems, timing, scoring, and results chart. Neither page men
 
 These steps describe the picture version.
 
-1. A picture appears for 1, 2, or 4 seconds. No numbers are shown.
+1. A picture appears for 1, 2, or 4 seconds.
+   - With **Numbers beside the blocks** on, each addition stick has its number beside it. Multiplication has numbers along the bottom (sticks) and up the left side (cubes in each stick). With it off, the picture has no numbers until the answer is shown.
    - **Addition:** two sticks, one blue and one yellow. Guess how many blocks there are in all.
    - **Multiplication:** several equal sticks of cubes, pushed together. Guess how many cubes there are in all.
 2. The player types a guess before the time bar runs out. If time ends, whatever has been typed counts.
@@ -61,6 +62,28 @@ All of these are at the top of `js/logic.js`.
 - Unanswered rounds are counted but left out of the averages.
 - If the player leaves the tab during a round, that round restarts with a new problem of similar size.
 
+## Significance test
+
+After each game, the results page tests whether accuracy changed over time. Once a player finishes two or more games with the same settings, it also tests them together.
+
+- **Method:** a two-sided permutation test for a trend, with 9,999 shuffles. Percent off is ranked within each of five answer sizes, then compared with the order played. Shuffling also stays within each answer size. The code is `trendTest` in `js/logic.js`.
+- **r** runs from -1 to 1. Below 0 means misses got smaller. **p** below 0.05 is called significant.
+- Unanswered rounds are left out. At least 10 answers are needed.
+
+**One game is usually too short to detect improvement.** In simulated medium addition games where typical misses fell evenly from 30% to 15%, the test found the change this often:
+
+| Games tested together | Improvement detected |
+|---|---|
+| 1 | 13% |
+| 2 | 24% |
+| 5 | 54% |
+| 8 | 75% |
+| 10 | 84% |
+
+When simulated players did not improve at all, 4% were called significant, close to the intended 5%. Real players may differ from these simulations.
+
+The test describes one player. It cannot say whether a group improved or whether one version teaches better. Checking the result after every game and stopping once it is significant also raises the chance of a false alarm, so a study should fix the number of games in advance.
+
 **What this cannot show yet.** Getting closer could come from the pictures or from practice alone. The numbers version gives a comparison group, but **the two scores do not measure the same skill**: one is judging an amount by eye, the other is quick arithmetic with digits. To compare teaching, give both groups the same short test before and after they play, and assign people to a version at random. One game of 20 rounds is also too short to judge one person's progress with confidence. The game has not been tested in a study.
 
 ## Results file
@@ -72,6 +95,8 @@ All of these are at the top of `js/logic.js`.
 | `session_id` | Random label for this visit |
 | `version` | `pictures` or `numbers` |
 | `game`, `round` | Game number in this visit, and round from 1 to 20 |
+| `numbers_shown` | 1 if the problem had numbers. Always 1 in the numbers version |
+| `size_group` | Answer size within the level, from 1 (smallest) to 5 (largest) |
 | `mode`, `level`, `speed` | `add` or `multiply`; `easy`, `medium`, or `hard`; `slow`, `normal`, or `fast` |
 | `first_number`, `second_number`, `answer` | The problem. In multiplication, the first number is how many sticks and the second is cubes per stick |
 | `guess` | Blank if there was no answer |
@@ -88,7 +113,7 @@ All of these are at the top of `js/logic.js`.
 | `index.html` | Picture version: start, play, and results screens | Loads every file below except the tests |
 | `numbers/index.html` | Numbers version, for the comparison group | Uses the same `css/` and `js/` files |
 | `css/style.css` | Colors, fonts, and layout for computers and phones | Both pages |
-| `js/logic.js` | Rules: picking problems, measuring errors, building the results file | Used by `draw.js`, `app.js`, and the tests |
+| `js/logic.js` | Rules: picking problems, measuring errors, the significance test, building the results file | Used by `draw.js`, `app.js`, and the tests |
 | `js/draw.js` | Draws the sticks, cubes, red mistakes, and results chart | Uses `logic.js`; used by `app.js` |
 | `js/app.js` | Runs the game: timers, buttons, keyboard, and screens | Uses `logic.js` and `draw.js` |
 | `favicon.svg` | Small picture on the browser tab | `index.html` |

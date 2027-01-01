@@ -17,7 +17,7 @@
   <!-- Two separate links: the font service returns only the first font when both are asked for at once. -->
   <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=chillax@600&display=swap">
   <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@400,600&display=swap">
-  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/style.css?v=1.2.0">
 </head>
 <body>
 <main>
@@ -92,10 +92,14 @@
     <div id="chart"></div>
     <p class="note">Shorter bars are better. Dark lines are the average of five rounds. A dash means no answer.</p>
     <p id="resultMore"></p>
+    <h3>Is the change significant?</h3>
+    <p id="testOne"></p>
+    <p id="testAll" hidden></p>
+    <p class="note">This permutation test checks for a steady trend across rounds and adjusts for answer size. An r below 0 means your misses got smaller. A p below 0.05 is called significant.</p>
     <div id="history" hidden>
       <h3>Games in this visit</h3>
       <table>
-        <thead><tr><th>Game</th><th>Type</th><th>First five</th><th>Last five</th></tr></thead>
+        <thead><tr><th>Game</th><th>Type</th><th>First five</th><th>Last five</th><th>p value</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
     </div>
@@ -109,8 +113,9 @@
   </section>
 
 </main>
-<script src="../js/logic.js"></script>
-<script src="../js/draw.js"></script>
-<script src="../js/app.js"></script>
+<!-- The ?v= number makes browsers fetch new files after an update. Change it with each version. -->
+<script src="../js/logic.js?v=1.2.0"></script>
+<script src="../js/draw.js?v=1.2.0"></script>
+<script src="../js/app.js?v=1.2.0"></script>
 </body>
 </html>
