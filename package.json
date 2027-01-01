@@ -1,0 +1,9 @@
+{
+  "name": "stick-figures",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A math estimation game that shows numbers as sticks of blocks.",
+  "author": "Ariana Anderson <ariana.anderson.ucla@gmail.com>",
+  "license": "SEE LICENSE IN LICENSE.md",
+  "scripts": { "test": "node --test tests/", "start": "python3 -m http.server 8000" }
+}

@@ -1,0 +1,5 @@
+# Files that should not be stored on GitHub.
+.DS_Store
+node_modules/
+# Downloaded results may be study data.
+stick-figures-*.csv

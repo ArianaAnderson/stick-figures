@@ -1,0 +1,110 @@
+/*
+ * style.css: the look of every screen.
+ * Plain paper-white and dark ink, so the blocks carry all the strong color.
+ * Red is used only for mistakes.
+ */
+:root {
+  --paper: #f1f6fa;
+  --card: #ffffff;
+  --ink: #14213d;
+  --soft: #4a5873;
+  --line: #c9d6e2;
+  --blue: #2257b5;
+  --red: #b5152e;
+  --green: #17694a;
+  --display: 'Chillax', 'Trebuchet MS', sans-serif;
+  --body: 'General Sans', system-ui, sans-serif;
+  --sm: 0.9375rem;
+  --base: 1.0625rem;
+  --lg: 1.25rem;
+  --xl: clamp(2rem, 1.5rem + 2vw, 2.75rem);
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--paper); color: var(--ink); font: 400 var(--base)/1.5 var(--body); }
+main { max-width: 1120px; margin: 0 auto; padding: 24px 20px 32px; }
+h1, h2, #verdict { font-family: var(--display); font-weight: 600; line-height: 1.15; }
+h1, #resultHead { font-size: var(--xl); }
+h2 { font-size: 1.5rem; }
+h3 { font-size: var(--lg); font-weight: 600; margin-top: 24px; }
+.lead { font-size: var(--lg); max-width: 36em; margin-top: 8px; }
+.note { font-size: var(--sm); color: var(--soft); margin-top: 12px; }
+svg { display: block; }
+svg text { font: 600 15px var(--body); }
+svg .tick { font: 400 12px var(--body); }
+
+/* Buttons. All are at least 48px tall so they are easy to tap. */
+button { font: 600 var(--base)/1.2 var(--body); color: var(--ink); background: var(--card);
+  border: 1.5px solid var(--ink); border-radius: 8px; min-height: 48px; padding: 10px 20px; cursor: pointer; touch-action: manipulation; }
+button:hover { background: #e2ecf6; }
+button.main { background: var(--blue); border-color: var(--blue); color: #fff; }
+button.main:hover { background: #18438f; }
+button:disabled { opacity: 0.45; cursor: default; }
+#roundNow { white-space: nowrap; }
+button.quiet { border-color: transparent; background: none; padding-inline: 12px; margin-left: auto; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+#resultHead:focus { outline: none; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+
+/* Start screen: settings on the left, worked examples on the right. */
+#start { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 56px; padding-top: 5vh; }
+fieldset { border: 0; padding: 0; margin-top: 24px; display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+legend { font-weight: 600; margin-bottom: 8px; }
+fieldset label { position: relative; flex: 1 1 0; }
+fieldset input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+fieldset span { display: grid; place-items: center; min-height: 48px; padding: 4px 8px; white-space: nowrap;
+  background: var(--card); border: 1.5px solid var(--line); border-radius: 8px; }
+fieldset input:checked + span { border-color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); font-weight: 600; }
+fieldset input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 3px; }
+.examples p { margin-top: 16px; }
+#exHigh, #exLow { margin-top: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+
+/* Play screen. The stage keeps its size so nothing jumps between rounds. */
+#play { max-width: 960px; margin: 0 auto; }
+.status { display: flex; align-items: center; gap: 16px; }
+.track { height: 10px; background: var(--line); border-radius: 5px; overflow: hidden; margin: 8px 0 12px; }
+#bar { height: 100%; background: var(--ink); transform-origin: left; }
+@keyframes shrink { to { transform: scaleX(0); } }
+#stage { height: clamp(230px, 46vh, 400px); background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; display: grid; place-items: center; }
+.cue { font: 600 1.5rem var(--display); color: var(--soft); }
+.answer { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 12px 0; }
+#typed { font: 600 2.25rem/1.2 var(--display); min-width: 2.2em; text-align: center; border-bottom: 3px solid var(--ink); }
+#typed.empty { color: var(--soft); }
+#pad { display: grid; grid-template-columns: repeat(10, 1fr); gap: 8px; }
+#pad button { padding: 0; font-size: var(--lg); }
+#pad .word { font-size: var(--base); }
+/* Wide screens: digits 1 to 9 then 0 in one row, with Delete and Enter below. */
+@media (min-width: 701px) {
+  #pad [data-key="0"] { order: 1; }
+  #pad [data-key="Backspace"] { order: 2; grid-column: span 5; }
+  #pad [data-key="Enter"] { order: 3; grid-column: span 5; }
+}
+#feedback { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 16px; min-height: 130px; }
+#verdict { font-size: 2rem; }
+#verdict.wrong { color: var(--red); }
+#verdict.right { color: var(--green); }
+#fact { font-size: var(--lg); font-weight: 600; }
+#key { color: var(--soft); }
+#next { flex: none; min-width: 170px; }
+
+/* Results screen. */
+#results { max-width: 760px; margin: 0 auto; }
+#chart { margin-top: 12px; }
+#resultMore { margin-top: 12px; }
+table { border-collapse: collapse; width: 100%; margin-top: 8px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); }
+
+/* Phones: one column, and a regular phone-style number pad. */
+@media (max-width: 700px) {
+  main { padding: 12px 16px 24px; }
+  #start { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-top: 8px; }
+  fieldset span { font-size: var(--sm); }
+  #pad { grid-template-columns: repeat(3, 1fr); }
+  #stage { height: clamp(210px, 38vh, 320px); }
+  .status { gap: 12px; }
+  .status h2 { font-size: 1.25rem; }
+  #roundNow { font-size: var(--sm); }
+  .answer { margin: 6px 0 8px; }
+  #feedback { flex-direction: column; align-items: stretch; gap: 12px; }
+  .actions button { flex: 1 1 100%; }
+}
