@@ -8,6 +8,10 @@
  *   answer    the picture is hidden; the clock is still running
  *   feedback  the real answer and the error are shown until the player moves on
  *
+ * Two websites share this file. index.html is the picture version. numbers/index.html
+ * is the comparison version: same problems, timing, and scoring, but it shows digits
+ * instead of blocks. The page's data-version setting says which one is running.
+ *
  * Results stay in memory only. They disappear when the page closes unless the
  * player downloads them. Nothing is sent anywhere.
  */
@@ -15,6 +19,8 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const READY_MS = 700;
+  const VERSION = document.documentElement.dataset.version; // 'pictures' or 'numbers'
+  const PICTURES = VERSION === 'pictures';
   const WORD = { add: 'Addition', multiply: 'Multiplication' };
 
   // Random label that ties together rows from one visit. It identifies nobody.
@@ -39,13 +45,23 @@
   // Inside size of the picture area, so drawings always fit the screen.
   const stageSize = () => [$('stage').clientWidth, $('stage').clientHeight];
 
+  // The problem as digits, such as "17 + 26". Used by the numbers version.
+  const digits = (p) => `${p.a} ${game.mode === 'add' ? '+' : '×'} ${p.b}`;
+
+  // Puts the current problem on the stage, as blocks or as digits.
+  function showProblem() {
+    $('stage').innerHTML = PICTURES
+      ? Draw.question(game.mode, current(), game.level, ...stageSize())
+      : `<p class="digits">${digits(current())}</p>`;
+  }
+
   /* ---------- playing ---------- */
 
   function startGame(mode) {
     clearTimers();
     const level = picked('level');
     const speed = picked('speed');
-    game = { session, mode, level, speed, rounds: [], ...Logic.makeGame(mode, level) };
+    game = { session, version: VERSION, mode, level, speed, rounds: [], ...Logic.makeGame(mode, level) };
     $('modeName').textContent = WORD[mode];
     showScreen('play');
     ready();
@@ -66,12 +82,12 @@
   function look() {
     phase = 'look';
     const time = Logic.SPEEDS[game.speed];
-    $('stage').innerHTML = Draw.question(game.mode, current(), game.level, ...stageSize());
+    showProblem();
     startedAt = performance.now();
     setBar(true, time.answer);
     later(() => {
       phase = 'answer';
-      $('stage').innerHTML = '<p class="cue">How many?</p>';
+      $('stage').innerHTML = `<p class="cue">${PICTURES ? 'How many?' : 'Your guess?'}</p>`;
     }, time.look);
     // At the end, whatever has been typed counts as the guess.
     later(() => finishRound(true), time.answer);
@@ -120,11 +136,13 @@
 
   function drawFeedback() {
     const r = game.rounds[game.rounds.length - 1];
-    const picture = Draw.answer(game.mode, r, r.guess, game.level, ...stageSize());
+    // The numbers version gives the same facts in digits and words, with no blocks.
+    const picture = PICTURES
+      ? Draw.answer(game.mode, r, r.guess, game.level, ...stageSize())
+      : { html: `<p class="digits">${digits(r)} = ${r.answer}</p>`, hidden: 0 };
     $('stage').innerHTML = picture.html;
     const c = Logic.compare(r.answer, r.guess === null ? r.answer : r.guess);
-    const sign = game.mode === 'add' ? '+' : '×';
-    const fact = `${r.a} ${sign} ${r.b} = ${r.answer}.`;
+    const fact = `${digits(r)} = ${r.answer}.`;
     let head, key = '';
     if (r.guess === null) head = 'Time ran out';
     else if (c.extra) {
@@ -138,7 +156,7 @@
     $('verdict').textContent = head;
     $('verdict').className = r.guess !== null && !c.extra && !c.missed ? 'right' : r.guess === null ? '' : 'wrong';
     $('fact').textContent = r.guess === null ? fact : `${fact} You guessed ${r.guess}.`;
-    $('key').textContent = key;
+    $('key').textContent = PICTURES ? key : ''; // the key explains red blocks
   }
 
   function next() {
@@ -197,7 +215,7 @@
   function download() {
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([Logic.toCSV(games)], { type: 'text/csv' }));
-    link.download = `stick-figures-${session}.csv`;
+    link.download = `stick-figures-${VERSION}-${session}.csv`;
     document.body.append(link);
     link.click();
     link.remove();
@@ -213,6 +231,7 @@
 
   // The two worked examples on the first page use the same drawing code as the game.
   function drawExamples() {
+    if (!PICTURES) return; // the numbers page has written examples instead
     const W = $('exHigh').clientWidth;
     const p = { a: 17, b: 26, answer: 43 };
     $('exHigh').innerHTML = Draw.answer('add', p, 56, 'medium', W, 150).html;
@@ -245,7 +264,7 @@
   // Redraw at the new size when the window changes or a phone is turned.
   window.addEventListener('resize', () => {
     if (phase === 'start') drawExamples();
-    else if (phase === 'look') $('stage').innerHTML = Draw.question(game.mode, current(), game.level, ...stageSize());
+    else if (phase === 'look') showProblem();
     else if (phase === 'feedback') drawFeedback();
     else if (phase === 'results') drawResults();
   });

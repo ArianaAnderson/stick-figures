@@ -125,12 +125,12 @@
 
   // One spreadsheet row per round, for every game played in this visit.
   function toCSV(games) {
-    const head = ['session_id', 'game', 'mode', 'level', 'speed', 'round', 'first_number',
+    const head = ['session_id', 'version', 'game', 'mode', 'level', 'speed', 'round', 'first_number',
       'second_number', 'answer', 'guess', 'error', 'percent_off', 'response_ms', 'timed_out', 'finished_at'];
     const lines = [head.join(',')];
     games.forEach((g, i) => g.rounds.forEach((r, j) => {
       const off = percentOff(r.answer, r.guess);
-      lines.push([g.session, i + 1, g.mode, g.level, g.speed, j + 1, r.a, r.b, r.answer,
+      lines.push([g.session, g.version, i + 1, g.mode, g.level, g.speed, j + 1, r.a, r.b, r.answer,
         r.guess === null ? '' : r.guess,
         r.guess === null ? '' : r.guess - r.answer, // plus = too high, minus = too low
         off === null ? '' : off.toFixed(1),

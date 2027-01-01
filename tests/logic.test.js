@@ -38,10 +38,10 @@ test('summary compares the first and last five and skips unanswered rounds', () 
 });
 
 test('spreadsheet has one row per round, and no answer stays blank', () => {
-  const g = { session: 's', mode: 'add', level: 'easy', speed: 'fast', rounds: [
+  const g = { session: 's', version: 'pictures', mode: 'add', level: 'easy', speed: 'fast', rounds: [
     { a: 4, b: 6, answer: 10, guess: 8, ms: 900, timedOut: false, at: 't' },
     { a: 4, b: 6, answer: 10, guess: null, ms: 4000, timedOut: true, at: 't' }] };
   const lines = L.toCSV([g]).trim().split('\r\n');
-  assert.equal(lines[1], 's,1,add,easy,fast,1,4,6,10,8,-2,20.0,900,0,t');
-  assert.equal(lines[2], 's,1,add,easy,fast,2,4,6,10,,,,4000,1,t');
+  assert.equal(lines[1], 's,pictures,1,add,easy,fast,1,4,6,10,8,-2,20.0,900,0,t');
+  assert.equal(lines[2], 's,pictures,1,add,easy,fast,2,4,6,10,,,,4000,1,t');
 });

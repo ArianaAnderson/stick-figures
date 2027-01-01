@@ -59,6 +59,10 @@ fieldset input:focus-visible + span { outline: 3px solid var(--ink); outline-off
 .examples p { margin-top: 16px; }
 #exHigh, #exLow { margin-top: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 
+/* Written examples on the numbers version's start screen. */
+.written { display: grid; gap: 4px; margin-top: 16px; padding-left: 16px; border-left: 4px solid var(--line); }
+.written strong { font-size: var(--lg); }
+
 /* Play screen. The stage keeps its size so nothing jumps between rounds. */
 #play { max-width: 960px; margin: 0 auto; }
 .status { display: flex; align-items: center; gap: 16px; }
@@ -67,6 +71,8 @@ fieldset input:focus-visible + span { outline: 3px solid var(--ink); outline-off
 @keyframes shrink { to { transform: scaleX(0); } }
 #stage { height: clamp(230px, 46vh, 400px); background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; display: grid; place-items: center; }
 .cue { font: 600 1.5rem var(--display); color: var(--soft); }
+/* Numbers version: the problem in large digits. */
+.digits { font: 600 clamp(2.5rem, 1.5rem + 5vw, 4.5rem)/1.1 var(--display); text-align: center; }
 .answer { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 12px 0; }
 #typed { font: 600 2.25rem/1.2 var(--display); min-width: 2.2em; text-align: center; border-bottom: 3px solid var(--ink); }
 #typed.empty { color: var(--soft); }

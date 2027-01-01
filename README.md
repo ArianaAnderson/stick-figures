@@ -2,7 +2,18 @@
 
 **Be the human calculator.** Stick Figures is a browser game that asks whether pictures can teach people to add and multiply by eye. Numbers appear briefly as sticks made of blocks. The player guesses the total, then sees exactly how far off the guess was.
 
+## Two versions
+
+| Version | Link | What players see |
+|---|---|---|
+| Pictures ("Stick Figures") | https://arianaanderson.github.io/stick-figures/ | Blocks, then the real answer as blocks with the mistake in red |
+| Numbers ("Quick Figures") | https://arianaanderson.github.io/stick-figures/numbers/ | The problem in digits, then the real answer and the size of the mistake in words. No blocks |
+
+Both use the same problems, timing, scoring, and results chart. Neither page mentions or links to the other, so a participant sees only the version they were given.
+
 ## How a round works
+
+These steps describe the picture version.
 
 1. A picture appears for 1, 2, or 4 seconds. No numbers are shown.
    - **Addition:** two sticks, one blue and one yellow. Guess how many blocks there are in all.
@@ -20,7 +31,7 @@ A game is 20 rounds.
 
 ## Run it
 
-Open `index.html` in a browser. Nothing needs to be installed. The fonts come from the internet. Without a connection, the game uses the computer's own fonts.
+Use the links above, or download the files and open `index.html` (pictures) or `numbers/index.html` (numbers) in a browser. Nothing needs to be installed. The fonts come from the internet. Without a connection, the game uses the computer's own fonts.
 
 To check the rules, install [Node.js](https://nodejs.org) 18 or later and run `npm test`.
 
@@ -50,7 +61,7 @@ All of these are at the top of `js/logic.js`.
 - Unanswered rounds are counted but left out of the averages.
 - If the player leaves the tab during a round, that round restarts with a new problem of similar size.
 
-**What this cannot show yet.** Getting closer could come from the pictures or from practice alone. To tell these apart, a study would need a second group that plays without seeing the corrected picture. One game of 20 rounds is also too short to judge one person's progress with confidence. The game has not been tested in a study.
+**What this cannot show yet.** Getting closer could come from the pictures or from practice alone. The numbers version gives a comparison group, but **the two scores do not measure the same skill**: one is judging an amount by eye, the other is quick arithmetic with digits. To compare teaching, give both groups the same short test before and after they play, and assign people to a version at random. One game of 20 rounds is also too short to judge one person's progress with confidence. The game has not been tested in a study.
 
 ## Results file
 
@@ -59,6 +70,7 @@ All of these are at the top of `js/logic.js`.
 | Column | Meaning |
 |---|---|
 | `session_id` | Random label for this visit |
+| `version` | `pictures` or `numbers` |
 | `game`, `round` | Game number in this visit, and round from 1 to 20 |
 | `mode`, `level`, `speed` | `add` or `multiply`; `easy`, `medium`, or `hard`; `slow`, `normal`, or `fast` |
 | `first_number`, `second_number`, `answer` | The problem. In multiplication, the first number is how many sticks and the second is cubes per stick |
@@ -73,8 +85,9 @@ All of these are at the top of `js/logic.js`.
 
 | File | Purpose | Works with |
 |---|---|---|
-| `index.html` | The page: start, play, and results screens | Loads every file below except the tests |
-| `css/style.css` | Colors, fonts, and layout for computers and phones | `index.html` |
+| `index.html` | Picture version: start, play, and results screens | Loads every file below except the tests |
+| `numbers/index.html` | Numbers version, for the comparison group | Uses the same `css/` and `js/` files |
+| `css/style.css` | Colors, fonts, and layout for computers and phones | Both pages |
 | `js/logic.js` | Rules: picking problems, measuring errors, building the results file | Used by `draw.js`, `app.js`, and the tests |
 | `js/draw.js` | Draws the sticks, cubes, red mistakes, and results chart | Uses `logic.js`; used by `app.js` |
 | `js/app.js` | Runs the game: timers, buttons, keyboard, and screens | Uses `logic.js` and `draw.js` |
